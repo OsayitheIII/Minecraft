@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Voxel Craft</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="hud">
+    <div id="crosshair">+</div>
+    <div id="hotbar"></div>
+  </div>
+  <div id="overlay">
+    <div id="panel">
+      <h1>Voxel Craft</h1>
+      <p>Click to play</p>
+      <p class="controls">WASD move &middot; Space jump &middot; Left click break &middot; Right click place &middot; 1-6 or Scroll pick block &middot; Esc pause</p>
+    </div>
+  </div>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
