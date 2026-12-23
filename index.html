@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>Voxel Craft</title>
   <link rel="stylesheet" href="style.css" />
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com"
+        "three": "https://jsdelivr.net"
       }
     }
   </script>
@@ -16,15 +16,31 @@
 <body>
   <div id="hud">
     <div id="crosshair">+</div>
+
+    <div id="move-pad" aria-label="Move">
+      <button class="pad-btn" data-key="KeyW" style="grid-area: up">&#9650;</button>
+      <button class="pad-btn" data-key="KeyA" style="grid-area: left">&#9664;</button>
+      <button class="pad-btn" data-key="KeyD" style="grid-area: right">&#9654;</button>
+      <button class="pad-btn" data-key="KeyS" style="grid-area: down">&#9660;</button>
+    </div>
+
+    <div id="actions">
+      <button id="btn-break" class="act-btn">Break</button>
+      <button id="btn-place" class="act-btn">Place</button>
+      <button id="btn-jump" class="act-btn">Jump</button>
+    </div>
+
     <div id="hotbar"></div>
   </div>
+
   <div id="overlay">
     <div id="panel">
       <h1>Voxel Craft</h1>
-      <p>Click to play</p>
-      <p class="controls">WASD move &middot; Space jump &middot; Left click break &middot; Right click place &middot; 1-6 or Scroll pick block &middot; Esc pause</p>
+      <p>Tap to play</p>
+      <p class="controls">Left pad move &middot; Drag screen to look &middot; Tap Break, Place, Jump &amp; hotbar</p>
     </div>
   </div>
+
   <script type="module" src="main.js"></script>
 </body>
 </html>
