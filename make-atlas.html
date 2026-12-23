@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Download Starter textures.png</title>
+</head>
+<body style="font-family:system-ui;padding:24px;background:#111;color:#fff">
+  <h1>128x16 Starter Atlas</h1>
+  <p>Slots 0–7: Grass top, Grass side, Dirt, Stone, Wood bark, Wood rings, Leaves, Sand.</p>
+  <canvas id="c" width="128" height="16" style="width:512px;height:64px;image-rendering:pixelated;border:1px solid #555"></canvas>
+  <p><a id="dl" download="textures.png" style="color:#7dd3fc">Download textures.png</a></p>
+  <script>
+    const TILE = 16;
+    const c = document.getElementById('c');
+    const ctx = c.getContext('2d');
+    const paint = (slot, fn) => {
+      const ox = slot * TILE;
+      for (let y = 0; y < TILE; y++) {
+        for (let x = 0; x < TILE; x++) {
+          ctx.fillStyle = fn(x, y, Math.random());
+          ctx.fillRect(ox + x, y, 1, 1);
+        }
+      }
+    };
+    paint(0, (x, y, r) => (r > 0.72 ? '#6ec244' : r < 0.2 ? '#4c8f2b' : '#5ca935'));
+    paint(1, (x, y, r) => {
+      const edge = 3 + ((x * 7) % 3);
+      if (y < edge) return r > 0.5 ? '#68ba3f' : '#539c30';
+      return r > 0.78 ? '#754921' : '#8b5a2b';
+    });
+    paint(2, (x, y, r) => (r > 0.8 ? '#a16b38' : r < 0.18 ? '#6e441e' : '#8b5a2b'));
+    paint(3, (x, y, r) => {
+      if (y % 8 === 0 || (x + (y >= 8 ? 8 : 0)) % 8 === 0) return '#5c6066';
+      return r > 0.75 ? '#91959c' : r < 0.2 ? '#6c7075' : '#7d8085';
+    });
+    paint(4, (x, y, r) => (x % 3 === 0 ? '#57361a' : r > 0.7 ? '#80542e' : '#6e4726'));
+    paint(5, (x, y) => {
+      const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5));
+      return d > 6 ? '#57361a' : Math.floor(d) % 2 === 0 ? '#b88954' : '#9c6e3c';
+    });
+    paint(6, (x, y, r) => (r > 0.7 ? '#4d9c2f' : r < 0.28 ? '#275915' : '#3b7d23'));
+    paint(7, (x, y, r) => (r > 0.75 ? '#e6d493' : r < 0.2 ? '#c4ae64' : '#d8c37a'));
+    document.getElementById('dl').href = c.toDataURL('image/png');
+  </script>
+</body>
+</html>
