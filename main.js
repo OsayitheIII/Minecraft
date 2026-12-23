@@ -7,7 +7,7 @@ const WORLD_H = 24;
 const TILE = 16;
 const TILE_COUNT = 8; // 128x16 PNG: slots 0..7 left to right
 const ATLAS_PATH = './textures.png';
-const UV_PAD = 0.002; // keeps neighbouring tiles from bleeding across block edges
+const UV_PAD = 0.002;
 
 const BLOCKS = {
   1: { name: 'Grass', color: '#5ca935', tiles: { top: 0, side: 1, bottom: 2 } },
@@ -29,7 +29,7 @@ const FACES = [
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87ceeb);
-scene.fog = new THREE.Fog(0x87ceeb, 26, 56);
+scene.fog = new THREE.Fog(0x87ceeb, 24, 52);
 
 const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 100);
 camera.rotation.order = 'YXZ';
@@ -71,7 +71,6 @@ function buildFallbackAtlasCanvas() {
   colours.forEach((hex, slot) => {
     ctx.fillStyle = hex;
     ctx.fillRect(slot * TILE, 0, TILE, TILE);
-    ctx.fillStyle = 'rgba(0,0,0,0.16)';
     ctx.strokeStyle = 'rgba(0,0,0,0.25)';
     ctx.strokeRect(slot * TILE + 0.5, 0.5, TILE - 1, TILE - 1);
   });
@@ -207,13 +206,20 @@ function renderHotbar() {
   hotbar.innerHTML = '';
   for (const [idStr, info] of Object.entries(BLOCKS)) {
     const id = Number(idStr);
-    const slot = document.createElement('div');
+    const slot = document.createElement('button');
+    slot.type = 'button';
     slot.className = `slot${id === selectedBlock ? ' active' : ''}`;
+    slot.style.background = 'transparent';
     const previewTile = info.tiles.side;
     const swatchStyle = usingPngAtlas
       ? `background-image:url('${ATLAS_PATH}');background-size:${TILE_COUNT * 100}% 100%;background-position:${(previewTile / (TILE_COUNT - 1)) * 100}% 0;`
       : `background:${info.color};`;
     slot.innerHTML = `<div class="swatch" style="${swatchStyle}"></div><span>${id} ${info.name}</span>`;
+    slot.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      selectedBlock = id;
+      renderHotbar();
+    });
     hotbar.appendChild(slot);
   }
 }
@@ -245,62 +251,24 @@ function collides(pos) {
   return false;
 }
 
-const keys = new Set();
-const overlay = document.getElementById('overlay');
-
-overlay.addEventListener('click', () => {
-  renderer.domElement.requestPointerLock();
-});
-
-document.addEventListener('pointerlockchange', () => {
-  overlay.classList.toggle('hidden', document.pointerLockElement === renderer.domElement);
-});
-
-document.addEventListener('mousemove', (e) => {
-  if (document.pointerLockElement !== renderer.domElement) return;
-  player.yaw -= e.movementX * 0.0022;
-  player.pitch = Math.max(-1.54, Math.min(1.54, player.pitch - e.movementY * 0.0022));
-});
-
-document.addEventListener('keydown', (e) => {
-  keys.add(e.code);
-  if (e.code.startsWith('Digit')) {
-    const n = Number(e.code.slice(5));
-    if (BLOCKS[n]) {
-      selectedBlock = n;
-      renderHotbar();
-    }
-  }
-});
-
-document.addEventListener('keyup', (e) => keys.delete(e.code));
-
-document.addEventListener('wheel', (e) => {
-  const count = Object.keys(BLOCKS).length;
-  selectedBlock = ((selectedBlock - 1 + Math.sign(e.deltaY) + count) % count) + 1;
-  renderHotbar();
-});
-
-document.addEventListener('contextmenu', (e) => e.preventDefault());
-
 const raycaster = new THREE.Raycaster();
 raycaster.far = 6;
 
-document.addEventListener('mousedown', (e) => {
-  if (document.pointerLockElement !== renderer.domElement || !worldMesh) return;
+function actBlock(mode) {
+  if (!worldMesh) return;
   raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
   const hits = raycaster.intersectObject(worldMesh);
   if (!hits.length) return;
 
   const hit = hits[0];
   const n = hit.face.normal;
-  if (e.button === 0) {
+  if (mode === 'break') {
     const bx = Math.floor(hit.point.x - n.x * 0.01);
     const by = Math.floor(hit.point.y - n.y * 0.01);
     const bz = Math.floor(hit.point.z - n.z * 0.01);
     setBlock(bx, by, bz, 0);
     rebuildMesh();
-  } else if (e.button === 2) {
+  } else {
     const bx = Math.floor(hit.point.x + n.x * 0.01);
     const by = Math.floor(hit.point.y + n.y * 0.01);
     const bz = Math.floor(hit.point.z + n.z * 0.01);
@@ -313,7 +281,99 @@ document.addEventListener('mousedown', (e) => {
       }
     }
   }
+}
+
+const keys = new Set();
+const overlay = document.getElementById('overlay');
+
+overlay.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  overlay.classList.add('hidden');
 });
+
+// Multi-touch drag on the canvas to look around
+let lookPointerId = null;
+let lastLookX = 0;
+let lastLookY = 0;
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (!overlay.classList.contains('hidden')) return;
+  if (lookPointerId === null) {
+    lookPointerId = e.pointerId;
+    lastLookX = e.clientX;
+    lastLookY = e.clientY;
+    renderer.domElement.setPointerCapture(e.pointerId);
+  }
+});
+
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== lookPointerId) return;
+  const dx = e.clientX - lastLookX;
+  const dy = e.clientY - lastLookY;
+  lastLookX = e.clientX;
+  lastLookY = e.clientY;
+  player.yaw -= dx * 0.0055;
+  player.pitch = Math.max(-1.54, Math.min(1.54, player.pitch - dy * 0.0055));
+});
+
+const endLook = (e) => {
+  if (e.pointerId === lookPointerId) lookPointerId = null;
+};
+renderer.domElement.addEventListener('pointerup', endLook);
+renderer.domElement.addEventListener('pointercancel', endLook);
+
+// On-screen directional pad (works with multi-touch while looking)
+document.querySelectorAll('.pad-btn').forEach((btn) => {
+  const code = btn.dataset.key;
+  const press = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    keys.add(code);
+    btn.classList.add('pressed');
+    btn.setPointerCapture(e.pointerId);
+  };
+  const release = (e) => {
+    e.stopPropagation();
+    keys.delete(code);
+    btn.classList.remove('pressed');
+  };
+  btn.addEventListener('pointerdown', press);
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointercancel', release);
+});
+
+const bindAction = (id, onDown, onUp) => {
+  const btn = document.getElementById(id);
+  btn.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    btn.classList.add('pressed');
+    onDown();
+  });
+  const release = () => {
+    btn.classList.remove('pressed');
+    if (onUp) onUp();
+  };
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointercancel', release);
+};
+
+bindAction('btn-break', () => actBlock('break'));
+bindAction('btn-place', () => actBlock('place'));
+bindAction('btn-jump', () => keys.add('Space'), () => keys.delete('Space'));
+
+// Optional keyboard fallback
+document.addEventListener('keydown', (e) => {
+  keys.add(e.code);
+  if (e.code.startsWith('Digit')) {
+    const n = Number(e.code.slice(5));
+    if (BLOCKS[n]) {
+      selectedBlock = n;
+      renderHotbar();
+    }
+  }
+});
+document.addEventListener('keyup', (e) => keys.delete(e.code));
 
 window.addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
@@ -339,7 +399,7 @@ function loop(now) {
   if (keys.has('KeyS')) move.sub(forward);
   if (keys.has('KeyD')) move.add(right);
   if (keys.has('KeyA')) move.sub(right);
-  if (move.lengthSq() > 0) move.normalize().multiplyScalar(6.5);
+  if (move.lengthSq() > 0) move.normalize().multiplyScalar(6.2);
 
   player.vel.x = move.x;
   player.vel.z = move.z;
